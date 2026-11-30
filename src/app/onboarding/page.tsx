@@ -193,7 +193,7 @@ export default function OnboardingPage() {
             Escolha o <span className="bg-inho-gold-gradient text-transparent bg-clip-text">Módulo &amp; Tipo de Negócio</span>
           </h1>
           <p className="text-[#475569] max-w-2xl mx-auto text-sm sm:text-base">
-            Selecione uma matriz existente ou inicialize um novo ambiente operacional (Cooperativismo, Mercados &amp; PDV, Turismo &amp; Milhas ou Serviços Corporativos B2B) com isolamento estrito por tenant.
+            Selecione uma matriz existente ou inicie um novo ambiente de trabalho (Sistema 100% na nuvem, sem instalar programas) com dados protegidos da sua empresa.
           </p>
 
           {businesses.length > 0 && (

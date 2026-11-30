@@ -286,7 +286,7 @@ function LoginContent() {
                 {mfaEnrollData && (
                   <div className="space-y-3 p-4 rounded-2xl bg-amber-50/80 border border-amber-300 animate-fade-in">
                     <div className="text-xs font-extrabold text-[#8B6508] uppercase flex items-center gap-1.5">
-                      <ShieldCheck size={15} /> Configurar Authenticator App (Obrigatório)
+                      <ShieldCheck size={15} /> Código de Segurança no Celular (6 dígitos)
                     </div>
                     <div className="bg-white/95 p-3 rounded-xl border border-amber-200/80 text-[11px] text-slate-600 leading-relaxed space-y-1.5">
                       <p>
@@ -341,7 +341,7 @@ function LoginContent() {
                 {showMfa && (
                   <div className="space-y-1.5 pt-1 animate-fade-in">
                     <label className="text-[#8B6508] text-[11px] font-extrabold uppercase tracking-wider pl-1 flex items-center gap-1">
-                      <ShieldCheck size={14} /> Código 2FA Authenticator (6 dígitos)
+                      <ShieldCheck size={14} /> Código de segurança no celular (6 dígitos)
                       <Link
                         href="/tutorial-authenticator"
                         target="_blank"
@@ -435,7 +435,7 @@ function LoginContent() {
         {/* Security Footer */}
         <div className="mt-8 flex items-center justify-center gap-2 text-[#64748B] text-[11px] font-semibold">
           <ShieldCheck size={14} className="text-[#B8860B]" />
-          <span className="uppercase tracking-widest">Ambiente Institucional Criptografado • Orbe Systems</span>
+          <span className="uppercase tracking-widest">Sistema 100% na nuvem (sem instalar) • Orbe Systems</span>
         </div>
       </div>
     </div>

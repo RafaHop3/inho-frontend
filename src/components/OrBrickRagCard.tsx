@@ -275,14 +275,13 @@ export default function OrBrickRagCard({ className = '', onUpdate }: OrBrickRagC
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-[#E2E8F0]">
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wide bg-gradient-to-r from-amber-50 to-emerald-50 text-[#8B6508] border border-amber-200">
-            <Sparkles size={13} className="text-[#B8860B]" /> Base RAG Preditiva Exclusiva do Contratante (J1.2 · J2.1)
+            <Sparkles size={13} className="text-[#B8860B]" /> IA Própria Treinada com os Documentos da Sua Empresa
           </div>
           <h2 className="text-xl font-extrabold text-[#0F172A] mt-2 flex items-center gap-2">
-            <BookOpen size={20} className="text-[#B8860B]" /> Treinamento & Regulamento da OrBrick-IA (Base RAG Multi-Tenant)
+            <BookOpen size={20} className="text-[#B8860B]" /> Regras e Documentos da Empresa (Treinamento da IA)
           </h2>
           <p className="text-xs text-[#64748B] mt-1 max-w-3xl">
-            Cada instituição contratante possui um cofre RAG estritamente isolado por PostgreSQL RLS. Anexe estatutos integrais
-            em <strong>.PDF, .DOCX ou .TXT</strong> para extração e quebra automática de artigos, ou adicione diretrizes individuais.
+            Envie regulamentos, tabelas, contratos ou perguntas frequentes da sua empresa em <strong>.PDF, .DOCX ou .TXT</strong> para que a IA responda seus clientes seguindo exatamente as suas regras.
           </p>
         </div>
 
@@ -348,9 +347,8 @@ export default function OrBrickRagCard({ className = '', onUpdate }: OrBrickRagC
           </div>
 
           <p className="text-xs text-emerald-800 max-w-3xl leading-relaxed">
-            Faça upload do estatuto social completo, regimento interno ou manual de normas da sua instituição.
-            O motor RAG extrairá o texto e quebrará <strong>automaticamente cada artigo, capítulo e cláusula</strong> em chunks semânticos
-            isolados por RLS na tabela <code>inho.ai_knowledge_chunks</code>.
+            Envie o estatuto social, regimento interno, tabelas ou manual de atendimento da sua empresa.
+            O sistema organiza automaticamente cada regra para a IA consultar em segundos com total sigilo.
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -403,7 +401,7 @@ export default function OrBrickRagCard({ className = '', onUpdate }: OrBrickRagC
                 onChange={(e) => setReplaceExisting(e.target.checked)}
                 className="rounded border-emerald-300 text-emerald-700 focus:ring-emerald-600"
               />
-              <span>Substituir estatuto anterior desta mesma categoria no tenant</span>
+              <span>Substituir documento anterior desta mesma categoria na empresa</span>
             </label>
 
             <button
@@ -412,7 +410,7 @@ export default function OrBrickRagCard({ className = '', onUpdate }: OrBrickRagC
               className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-700 to-teal-800 hover:from-emerald-800 hover:to-teal-900 text-white text-xs font-extrabold uppercase tracking-wider shadow-sm transition-all disabled:opacity-50"
             >
               <Upload size={14} className={uploadingDoc ? 'animate-spin' : ''} />
-              {uploadingDoc ? 'Extraindo Artigos e Indexando...' : 'Processar Estatuto & Quebrar Artigos em Chunks'}
+              {uploadingDoc ? 'Lendo e salvando documento...' : 'Enviar e Salvar Regras na Empresa'}
             </button>
           </div>
 

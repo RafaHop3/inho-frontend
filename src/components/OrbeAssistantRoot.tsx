@@ -37,6 +37,7 @@ interface ChatMessage {
 }
 
 const QUICK_PROMPTS = [
+  { label: 'Como usar esta tela?', icon: Sparkles, query: 'Como usar esta tela passo a passo em linguagem simples?' },
   { label: 'INHO Turismo & Milhas', icon: Sparkles, query: 'Como usar o módulo INHO Turismo, Cotador de Milhas, Proposta Viva e Cofre de CPF?' },
   { label: 'QR Code WA/IG/TG & Policy', icon: MessageSquare, query: 'Como conectar WhatsApp, Instagram e Telegram por QR Code e aprovar políticas no PolicyEngine?' },
   { label: 'Maquininha Stripe (POS)', icon: CreditCard, query: 'Como parear e usar a maquininha física Stripe Terminal WisePOS E?' },
@@ -86,7 +87,19 @@ Tenho domínio integral dos **38 Manuais de Arquitetura**, incluindo **INHO Turi
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    const handleOpenTutor = (ev: Event) => {
+      const customEv = ev as CustomEvent<{ query?: string }>;
+      setIsOpen(true);
+      const q = customEv?.detail?.query || 'Como usar esta tela passo a passo em linguagem simples?';
+      setTimeout(() => {
+        handleSend(q);
+      }, 80);
+    };
+    window.addEventListener('orbe-ai-open-tutor', handleOpenTutor as EventListener);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('orbe-ai-open-tutor', handleOpenTutor as EventListener);
+    };
   }, []);
 
   // Auto-scroll to bottom
@@ -230,6 +243,21 @@ Privilégio ROOT ativo localmente. Resposta de emergência para **"${query}"**:
       {/* Floating HUD Launcher (Bottom-Right) */}
       {!isOpen && (
         <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 group">
+          <button
+            type="button"
+            data-testid="orbe-screen-tutor-btn"
+            onClick={() => {
+              setIsOpen(true);
+              setTimeout(() => {
+                handleSend('Como usar esta tela passo a passo em linguagem simples?');
+              }, 80);
+            }}
+            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/95 hover:bg-amber-50 text-[#0F172A] hover:text-[#8B6508] border border-amber-300 shadow-md text-[11px] font-extrabold transition-all"
+            title="A Orbe IA explica passo a passo como usar a tela em que você está"
+          >
+            <Sparkles size={13} className="text-[#B8860B]" />
+            <span>Como usar esta tela?</span>
+          </button>
           <button
             data-testid="orbe-assistant-launcher"
             onClick={() => setIsOpen(true)}

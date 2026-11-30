@@ -127,7 +127,7 @@ function BemVindoContent() {
             Bem-vindo ao <span className="text-[#9A6F0B]">Portal INHO</span>
           </h1>
           <p className="text-[#64748B] text-xs font-bold uppercase tracking-wider mt-1">
-            Defina sua senha de Administrador para liberar seu Painel Executivo
+            Defina sua senha de Administrador • Sistema 100% na nuvem (sem instalar)
           </p>
         </div>
 
