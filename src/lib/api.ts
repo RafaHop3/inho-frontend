@@ -555,6 +555,96 @@ export function resolveBankNameByCode(code?: string): string {
   const found = BRAZILIAN_BANKS_CATALOG.find((b) => b.code === clean || b.code === code.trim());
   return found ? found.name : '';
 }
+export const IDENTITY_ISSUER_OPTIONS = [
+  'SSP/RS',
+  'SJS/RS',
+  'II/RS',
+  'IGP/RS',
+  'DETRAN/RS',
+  'PF/BR',
+  'SSP/SC',
+  'SSP/PR',
+  'SSP/SP',
+] as const;
+
+export async function resolveCepWithFallback(rawCep: string): Promise<{
+  cep: string;
+  street: string;
+  neighborhood: string;
+  city: string;
+  state: string;
+  provider: string;
+}> {
+  const digits = (rawCep || '').replace(/\D/g, '');
+  if (digits.length !== 8) {
+    throw new Error('Informe um CEP com 8 dígitos.');
+  }
+
+  let partialResult: { cep: string; street: string; neighborhood: string; city: string; state: string; provider: string } | null = null;
+
+  // 1. Primário: ViaCEP (mapeia data.logradouro, bairro, localidade, uf)
+  try {
+    const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+    if (res.ok) {
+      const data = await res.json();
+      if (!data.erro) {
+        const mapped = {
+          cep: digits,
+          street: (data.logradouro || '').trim(),
+          neighborhood: (data.bairro || '').trim(),
+          city: (data.localidade || '').trim(),
+          state: (data.uf || '').trim().toUpperCase(),
+          provider: 'ViaCEP',
+        };
+        if (mapped.street) return mapped;
+        partialResult = mapped;
+      }
+    }
+  } catch {
+    // Segue para fallback BrasilAPI
+  }
+
+  // 2. Fallback: BrasilAPI v2 / v1 (mapeia data.street)
+  for (const endpoint of [
+    `https://brasilapi.com.br/api/cep/v2/${digits}`,
+    `https://brasilapi.com.br/api/cep/v1/${digits}`,
+  ]) {
+    try {
+      const res = await fetch(endpoint);
+      if (res.ok) {
+        const data = await res.json();
+        const mapped = {
+          cep: digits,
+          street: (data.street || data.logradouro || partialResult?.street || '').trim(),
+          neighborhood: (data.neighborhood || data.bairro || partialResult?.neighborhood || '').trim(),
+          city: (data.city || data.localidade || partialResult?.city || '').trim(),
+          state: (data.state || data.uf || partialResult?.state || '').trim().toUpperCase(),
+          provider: 'BrasilAPI',
+        };
+        if (mapped.street || mapped.city) return mapped;
+      }
+    } catch {
+      // Tenta próximo fallback
+    }
+  }
+
+  // 3. Fallback autenticado via Backend Cache
+  try {
+    const backendData = await crmApi.lookupCep(digits);
+    return {
+      cep: digits,
+      street: (backendData.street || partialResult?.street || '').trim(),
+      neighborhood: (backendData.neighborhood || partialResult?.neighborhood || '').trim(),
+      city: (backendData.city || partialResult?.city || '').trim(),
+      state: (backendData.state || partialResult?.state || '').trim().toUpperCase(),
+      provider: backendData.provider || 'Backend',
+    };
+  } catch {
+    if (partialResult) return partialResult;
+    throw new Error('CEP não localizado nos serviços ViaCEP e BrasilAPI.');
+  }
+}
+
 export interface CRMContactCreate {
   name: string;
   category: 'COOPERADO' | 'EMPLOYEE' | 'SUPPLIER' | 'CUSTOMER' | 'PARTNER';
@@ -576,6 +666,7 @@ export interface CRMContactCreate {
   bank_accounts?: ContactBankAccountEntry[];
   nis?: string;
   correios_matricula?: string;
+  project_name?: string;
   address?: string;
   street?: string;
   number?: string;
@@ -1083,7 +1174,18 @@ export interface CooperadoItem {
   phone?: string;
   bank_details?: string;
   notes?: string;
-  status: 'PROPOSTA_CADASTRADA' | 'ANALISE_COMITE' | 'COTAS_LIQUIDADAS' | 'ATIVO' | 'DESLIGADO';
+  project_name?: string;
+  nis?: string;
+  matricula?: string;
+  address?: string;
+  street?: string;
+  number?: string;
+  complement?: string;
+  neighborhood?: string;
+  city?: string;
+  state?: string;
+  zip_code?: string;
+  status: 'PROPOSTA_CADASTRADA' | 'AGUARDANDO_INTEGRALIZACAO' | 'ANALISE_COMITE' | 'COTAS_LIQUIDADAS' | 'ATIVO' | 'INADIMPLENTE' | 'SUSPENSO' | 'EM_REGULARIZACAO' | 'DESLIGADO';
   created_at: string;
   updated_at: string;
 }
@@ -1108,12 +1210,15 @@ export interface CooperadoBalance {
 }
 
 export const cooperadosApi = {
-  list: (params?: { status?: string; search?: string }) => {
+  listProjects: () => apiFetch<string[]>('/api/v1/crm/cooperados/projects'),
+  list: (params?: { status?: string; search?: string; project_name?: string }) => {
     const q = new URLSearchParams();
     if (params?.status) q.set('status', params.status);
     if (params?.search) q.set('search', params.search);
     const qs = q.toString();
-    return apiFetch<CooperadoItem[]>(`/api/v1/crm/cooperados/${qs ? `?${qs}` : ''}`);
+    if (params?.project_name) q.set('project_name', params.project_name);
+    const fullQs = q.toString();
+    return apiFetch<CooperadoItem[]>(`/api/v1/crm/cooperados/${fullQs ? `?${fullQs}` : ''}`);
   },
   create: (payload: {
     name: string;
@@ -1124,6 +1229,17 @@ export const cooperadosApi = {
     filiation?: string;
     mother_name?: string;
     father_name?: string;
+    project_name?: string;
+    nis?: string;
+    matricula?: string;
+    address?: string;
+    street?: string;
+    number?: string;
+    complement?: string;
+    neighborhood?: string;
+    city?: string;
+    state?: string;
+    zip_code?: string;
     email?: string;
     phone?: string;
     bank_code?: string;
@@ -1953,6 +2069,7 @@ export interface BulkContactImportRowInput {
   category?: string;
   nis?: string;
   correios_matricula?: string;
+  project_name?: string;
   zip_code?: string;
   address?: string;
   city?: string;
@@ -1992,4 +2109,67 @@ export const notesFeedbackApi = {
     }),
 
   list: () => apiFetch<UIFeedbackItem[]>('/api/v1/notes/feedback'),
+};
+
+
+// ── Cobrança de Despesas Repassáveis (Rateio + Vínculo de NF) — Manual 45 ──
+export interface RechargeItemIn {
+  description: string;
+  supplier_name?: string;
+  origin_amount: number;
+  share_mode: 'PERCENT' | 'FIXED';
+  share_value: number;
+  proof_filename?: string;
+  proof_file_url: string;
+}
+
+export interface RechargeOut {
+  id: string;
+  crm_contact_id: string;
+  title: string;
+  notes?: string | null;
+  status: 'AWAITING_INVOICE' | 'INVOICED' | 'RELEASED' | 'CANCELLED';
+  total_amount: number | string;
+  due_date: string;
+  nf_number?: string | null;
+  nf_tomador_cnpj?: string | null;
+  nf_amount?: number | string | null;
+  billing_invoice_id?: string | null;
+  created_by_name?: string | null;
+  created_at: string;
+  items: Array<RechargeItemIn & { id: string; charged_amount: number | string }>;
+}
+
+export const rechargesApi = {
+  list: () => apiFetch<RechargeOut[]>('/api/v1/recharges/'),
+  create: (payload: {
+    crm_contact_id: string;
+    title: string;
+    notes?: string;
+    due_date: string;
+    items: RechargeItemIn[];
+  }) => apiFetch<RechargeOut>('/api/v1/recharges/', { method: 'POST', body: JSON.stringify(payload) }),
+  attachInvoice: (
+    id: string,
+    payload: { nf_number: string; nf_tomador_cnpj: string; nf_amount: number; nf_key?: string; nf_file_url?: string }
+  ) =>
+    apiFetch<RechargeOut>(`/api/v1/recharges/${encodeURIComponent(id)}/invoice`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  release: (id: string) =>
+    apiFetch<RechargeOut>(`/api/v1/recharges/${encodeURIComponent(id)}/release`, { method: 'POST' }),
+  cancel: (id: string) =>
+    apiFetch<RechargeOut>(`/api/v1/recharges/${encodeURIComponent(id)}/cancel`, { method: 'POST' }),
+  /** Abre o dossiê (HTML imprimível) autenticado em nova aba. */
+  openDossier: async (id: string) => {
+    const token = auth.getAccessToken();
+    const res = await fetch(`${BASE_URL}/api/v1/recharges/${encodeURIComponent(id)}/dossier`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      credentials: 'include',
+    });
+    if (!res.ok) throw new Error('Não foi possível gerar o dossiê desta cobrança.');
+    const blob = new Blob([await res.text()], { type: 'text/html;charset=utf-8' });
+    window.open(URL.createObjectURL(blob), '_blank', 'noopener');
+  },
 };
